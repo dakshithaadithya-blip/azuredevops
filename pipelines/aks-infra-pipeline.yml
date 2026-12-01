@@ -36,7 +36,6 @@ steps:
             --name $(aksClusterName) \
             --node-count $(nodeCount) \
             --node-vm-size $(nodeVmSize) \
-            --attach-acr $(acrName) \
             --generate-ssh-keys
           az aks show --resource-group $(resourceGroup) --name $(aksClusterName) --query "{Name:name,State:provisioningState,VMSize:agentPoolProfiles[0].vmSize}" -o table
         else
