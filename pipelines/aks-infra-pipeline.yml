@@ -1,0 +1,52 @@
+trigger: none
+
+parameters:
+  - name: action
+    displayName: 'Cluster Action (create or delete)'
+    type: string
+    default: 'create'
+    values:
+      - create
+      - delete
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureSubscription: 'azure-rm-connection'
+  resourceGroup: 'rg-azdo-webapp'
+  aksClusterName: 'aks-azdo-daily'
+  acrName: 'azdowebappacr2026'
+  nodeVmSize: 'Standard_D2s_v4'
+  nodeCount: '1'
+
+steps:
+  - task: AzureCLI@2
+    displayName: 'AKS ${{ parameters.action }} (${{ variables.aksClusterName }})'
+    inputs:
+      azureSubscription: $(azureSubscription)
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        set -e
+        if [ "${{ parameters.action }}" == "create" ]; then
+          echo "Creating AKS cluster $(aksClusterName) with $(nodeVmSize)..."
+          az aks create \
+            --resource-group $(resourceGroup) \
+            --name $(aksClusterName) \
+            --node-count $(nodeCount) \
+            --node-vm-size $(nodeVmSize) \
+            --attach-acr $(acrName) \
+            --generate-ssh-keys \
+            --no-wait
+          az aks wait --resource-group $(resourceGroup) --name $(aksClusterName) --created
+          az aks show --resource-group $(resourceGroup) --name $(aksClusterName) --query "{Name:name,State:provisioningState,VMSize:agentPoolProfiles[0].vmSize}" -o table
+        else
+          echo "Deleting AKS cluster $(aksClusterName)..."
+          az aks delete \
+            --resource-group $(resourceGroup) \
+            --name $(aksClusterName) \
+            --yes \
+            --no-wait
+          echo "Delete initiated to save free-tier credits."
+        fi

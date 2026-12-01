@@ -1,0 +1,71 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - app/*
+      - helm/*
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  dockerRegistryServiceConnection: 'acr-service-connection'
+  azureSubscription: 'azure-rm-connection'
+  acrLoginServer: 'azdowebappacr2026.azurecr.io'
+  imageRepository: 'azdo-webapp'
+  resourceGroup: 'rg-azdo-webapp'
+  aksClusterName: 'aks-azdo-daily'
+  helmReleaseName: 'webapp-release'
+
+stages:
+  - stage: BuildAndPush
+    displayName: 'Build & Push Image to ACR'
+    jobs:
+      - job: Build
+        steps:
+          - task: Docker@2
+            displayName: 'Build and push image'
+            inputs:
+              command: 'buildAndPush'
+              containerRegistry: $(dockerRegistryServiceConnection)
+              repository: $(imageRepository)
+              dockerfile: '$(Build.SourcesDirectory)/app/Dockerfile'
+              buildContext: '$(Build.SourcesDirectory)/app'
+              tags: |
+                $(Build.BuildId)
+                latest
+
+  - stage: DeployHelm
+    displayName: 'Deploy to AKS via Helm'
+    dependsOn: BuildAndPush
+    jobs:
+      - job: Deploy
+        steps:
+          - task: HelmInstaller@1
+            displayName: 'Install Helm'
+            inputs:
+              helmVersionToInstall: 'latest'
+
+          - task: AzureCLI@2
+            displayName: 'Helm upgrade --install on AKS'
+            inputs:
+              azureSubscription: $(azureSubscription)
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+                az aks get-credentials \
+                  --resource-group $(resourceGroup) \
+                  --name $(aksClusterName) \
+                  --overwrite-existing
+
+                helm upgrade --install $(helmReleaseName) ./helm/webapp \
+                  --namespace default \
+                  --set image.repository=$(acrLoginServer)/$(imageRepository) \
+                  --set image.tag=$(Build.BuildId) \
+                  --wait --timeout 5m
+
+                kubectl get pods -l app=$(helmReleaseName)
+                kubectl get svc $(helmReleaseName)-service
