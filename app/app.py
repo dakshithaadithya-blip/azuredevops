@@ -6,14 +6,15 @@ from flask import Flask, jsonify, request, render_template_string
 app = Flask(__name__)
 
 APP_ENV = os.getenv("APP_ENV", "dev")
-APP_BANNER = os.getenv("APP_BANNER", "AKS + Helm + Azure DevOps Lab")
+APP_BANNER = os.getenv("APP_BANNER", "AKS + Helm + Azure DevOps Lab (v2 Rolling Update)")
 BUILD_TAG = os.getenv("BUILD_TAG", "local")
 START_TIME = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 tasks = [
     {"id": 1, "title": "Provision AKS with Standard_D2s_v4 nodepool", "done": True},
     {"id": 2, "title": "Push Docker image to ACR", "done": True},
-    {"id": 3, "title": "Deploy release via Helm chart", "done": False},
+    {"id": 3, "title": "Deploy release via Helm chart", "done": True},
+    {"id": 4, "title": "Verify zero-downtime rolling update via CI/CD", "done": True},
 ]
 
 HTML_PAGE = """
