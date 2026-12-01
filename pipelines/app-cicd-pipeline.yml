@@ -61,7 +61,7 @@ stages:
                   --name $(aksClusterName) \
                   --overwrite-existing
 
-                helm upgrade --install $(helmReleaseName) ./helm/webapp \
+                helm upgrade --install $(helmReleaseName) $(Build.SourcesDirectory)/helm/webapp \
                   --namespace default \
                   --set image.repository=$(acrLoginServer)/$(imageRepository) \
                   --set image.tag=$(Build.BuildId) \
