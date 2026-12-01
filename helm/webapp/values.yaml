@@ -1,0 +1,9 @@
+replicaCount: 1
+image:
+  repository: azdowebappacr2026.azurecr.io/webapp
+  tag: latest
+  pullPolicy: IfNotPresent
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8080
